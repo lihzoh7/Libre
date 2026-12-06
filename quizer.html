@@ -108,36 +108,27 @@
     z-index: 10;   
   }  
 
-  /* 📊 ACCUMULATOR BAR (R0 -> R5) */
+  /* ACCUMULATOR BAR (R0 -> R5) */
   #accumulatorHud {
     margin-top: 15px;
     text-align: center;
     background: rgba(0, 0, 0, 0.75);
-    padding: 10px 16px;
+    padding: 10px 14px;
     border-radius: 10px;
     border: 2px solid #0074D9;
     color: white;
     display: none;
-    width: 260px;
+    width: 240px;
+    box-sizing: border-box;
   }
   #accumulatedAmountLabel {
     font-weight: bold;
-    font-size: 16px;
-    color: #00f0ff;
+    font-size: 15px;
     margin-bottom: 6px;
-  }
-  .bar-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .bar-bound {
-    font-weight: bold;
-    font-size: 14px;
-    color: #fff;
+    color: #00f0ff;
   }
   #progressBarContainer {
-    flex: 1;
+    width: 100%;
     height: 14px;
     background: #222;
     border-radius: 7px;
@@ -148,7 +139,15 @@
     width: 0%;
     height: 100%;
     background: #00f0ff;
-    transition: width 0.25s ease-out;
+    transition: width 0.2s linear;
+  }
+  #barBounds {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    font-size: 13px;
+    margin-top: 5px;
+    color: #eee;
   }
 
   /* POPUP CONTAINER MODAL */
@@ -184,7 +183,7 @@
   .btn-continue { background-color: #228B22; color: white; }
   .btn-exit { background-color: #d9534f; color: white; }
 
-  /* 🔥 GREEN CORRECT ANSWER POPUP STYLE */
+  /* GREEN CORRECT ANSWER POPUP STYLE */
   #correctAnswerPopup .popup-content {
     border: 4px solid #228B22;
   }
@@ -222,13 +221,13 @@
   
   <!-- ACCUMULATOR BAR -->
   <div id="accumulatorHud">
-    <div id="accumulatedAmountLabel">R0.00</div>
-    <div class="bar-row">
-      <span class="bar-bound">R0</span>
-      <div id="progressBarContainer">
-        <div id="progressBarFill"></div>
-      </div>
-      <span class="bar-bound">R5</span>
+    <div id="accumulatedAmountLabel">Accumulated: R<span id="accumulated-amount">0.00</span></div>
+    <div id="progressBarContainer">
+      <div id="progressBarFill"></div>
+    </div>
+    <div id="barBounds">
+      <span>R0</span>
+      <span>R5</span>
     </div>
   </div>
 
@@ -287,7 +286,6 @@
   // Function mapping seconds (30 to 0) to Rand values
   function getSecondValue(sec) {
     if (sec <= 0) return 0;
-    // Formula: 30s = 0.50, scaling linearly down to 0s = 0.00
     let val = (sec / 30) * 0.50;
     return Math.max(0, val);
   }
@@ -375,7 +373,8 @@
         let historySnap = await get(ref(db, `history/${uid}/${item.id}`));  
         let history = historySnap.val() || {};  
         for(let i = 0; i < 10; i++){  
-          if(item.questions && item.questions[i] !== undefined && item.questions[i] !== "" && !history[i]){            currentItem = item;  
+          if(item.questions && item.questions[i] !== undefined && item.questions[i] !== "" && !history[i]){  
+            currentItem = item;  
             currentQuestionIdx = i;  
             break;  
           }  
@@ -466,10 +465,9 @@
     if(normalizeText(userAnsRaw) === normalizeText(correctAnsRaw)) {  
       clearInterval(timerInterval);  
 
-      // Calculate earned amount based on current countdown second
-      let earnedAmount = Number(getSecondValue(countdown).toFixed(2));
+      let earnedAmount = getSecondValue(countdown);
 
-      // Add to Accumulator Bar (Target: R5.00 before adding to Score)
+      // Add to Accumulator Bar first; only move R5.00 chunks into Score when full
       await addToAccumulator(earnedAmount);
         
       await set(ref(db, `history/${uid}/${currentItem.id}/${currentQuestionIdx}`), true);  
@@ -482,16 +480,15 @@
   }  
 
   async function addToAccumulator(amount) {
-    barProgress = Number((barProgress + amount).toFixed(2));
-    
+    barProgress = Number((barProgress + amount).toFixed(4));
+
     while (barProgress >= 5.00) {
-      barProgress = Number((barProgress - 5.00).toFixed(2));
-      
-      // Add R5.00 to main Score only when the bar reaches R5.00
+      barProgress = Number((barProgress - 5.00).toFixed(4));
+
       score = Number((score + 5.00).toFixed(2));
       document.getElementById('score').innerText = score.toFixed(2);
-      
-      // Push R5.00 reward directly to quizerEarnings database node
+
+      // Push R5.00 reward directly to quizerEarnings database node!
       await push(ref(db, "quizerEarnings/" + uid), {
         score: 5.00,
         timestamp: Date.now(),
@@ -499,8 +496,7 @@
       });
     }
 
-    // Update accumulated amount text above the bar and fill percentage
-    document.getElementById('accumulatedAmountLabel').innerText = "R" + barProgress.toFixed(2);
+    document.getElementById('accumulated-amount').innerText = barProgress.toFixed(2);
     let percentage = Math.min((barProgress / 5.00) * 100, 100);
     document.getElementById('progressBarFill').style.width = percentage + "%";
   }
