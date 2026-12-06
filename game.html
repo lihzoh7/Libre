@@ -69,30 +69,32 @@ body{
   right:20px;
   z-index:60;
   text-align:center;
-  background:rgba(0, 0, 0, 0.7);
+  background:rgba(0, 0, 0, 0.75);
   padding:10px 14px;
   border-radius:12px;
   border:2px solid #0074D9;
   min-width:150px;
 }
-#barCurrentAmount{
+#accumulatedAmount{
   font-weight:bold;
-  font-size:15px;
-  margin-bottom:6px;
+  font-size:16px;
   color:#4da6ff;
+  margin-bottom:6px;
 }
 #barRow{
   display:flex;
   align-items:center;
-  gap:6px;
+  justify-content:space-between;
+  gap:8px;
 }
-.barEdgeLabel{
+.barEndpoint{
   font-weight:bold;
   font-size:13px;
   color:#ddd;
   white-space:nowrap;
 }
 #progressBarContainer{
+  flex:1;
   width:110px;
   height:14px;
   background:#222;
@@ -172,13 +174,13 @@ R: <span id="score">0.00</span><br>
 
 <!-- BOTTOM RIGHT ACCUMULATOR BAR -->
 <div id="accumulatorHud">
-  <div id="barCurrentAmount">R<span id="barAmount">0.00</span></div>
+  <div id="accumulatedAmount">R0.00</div>
   <div id="barRow">
-    <span class="barEdgeLabel">R0</span>
+    <span class="barEndpoint">R0</span>
     <div id="progressBarContainer">
       <div id="progressBarFill"></div>
     </div>
-    <span class="barEdgeLabel">R5</span>
+    <span class="barEndpoint">R0.5</span>
   </div>
 </div>
 
@@ -258,9 +260,6 @@ let boostCooldown = false;
 let boostDuration = 0;
 let speedMultiplier=1;
 
-const BAR_MAX = 5;
-const TRANSFER_THRESHOLD = 0.5;
-
 const player=document.getElementById("player");
 const popup=document.getElementById("popup");
 const game = document.getElementById("game");
@@ -271,11 +270,10 @@ const flyAudio = document.getElementById("flyAudio");
 const gloveAudio = document.getElementById("gloveAudio");
 
 function updateAccumulatorUI(){
-  barProgress = Math.max(0, Math.min(barProgress, BAR_MAX));
-  document.getElementById("score").innerText = score.toFixed(2);
-  document.getElementById("barAmount").innerText = barProgress.toFixed(2);
-  let percentage = Math.min((barProgress / BAR_MAX) * 100, 100);
+  const clampedProgress = Math.max(0, Math.min(barProgress, 0.5));
+  const percentage = (clampedProgress / 0.5) * 100;
   document.getElementById("progressBarFill").style.width = percentage + "%";
+  document.getElementById("accumulatedAmount").innerText = "R" + clampedProgress.toFixed(2);
 }
 
 function startGame(){
@@ -370,12 +368,15 @@ function showMiss(){
 
 function addScore(amount){
   barProgress += amount;
-
-  while(barProgress >= TRANSFER_THRESHOLD){
-    barProgress -= TRANSFER_THRESHOLD;
-    score = Number((score + TRANSFER_THRESHOLD).toFixed(2));
+  
+  while(barProgress >= 0.5){
+    barProgress = Number((barProgress - 0.5).toFixed(6));
+    score = Number((score + 0.5).toFixed(2));
   }
 
+  if(barProgress < 0) barProgress = 0;
+
+  document.getElementById("score").innerText = score.toFixed(2);
   updateAccumulatorUI();
 }
 
