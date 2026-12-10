@@ -1,452 +1,761 @@
-<!DOCTYPE html>  
-<html lang="en">  
-<head>  
-<meta charset="UTF-8">  
-<meta name="viewport" content="width=device-width, initial-scale=1.0">  
-<title>Quizer Game</title>  
-<style>  
-  body {   
-    margin: 0;   
-    font-family: Arial, sans-serif;   
-    background-color: #87CEEB;   
-    color: #333;   
-    height: 100vh;   
-    display: flex;   
-    flex-direction: column;   
-  }  
-  header {   
-    display: flex;   
-    justify-content: space-between;   
-    padding: 15px;   
-    font-weight: bold;   
-    font-size: 20px;   
-    background: rgba(255,255,255,0.2);   
-  }  
-  #game-zone {   
-    flex: 1;   
-    display: flex;   
-    flex-direction: column;   
-    justify-content: center;   
-    align-items: center;   
-    padding: 20px;   
-    position: relative;   
-  }  
-  #start-btn {   
-    font-size: 80px;   
-    cursor: pointer;   
-    background: none;   
-    border: none;   
-    color: #004d00;   
-  }  
-  #display-box {   
-    width: 100%;   
-    max-width: 500px;   
-    height: 300px;   
-    background: #000;   
-    border-radius: 8px;   
-    display: none;   
-    justify-content: center;   
-    align-items: center;   
-    overflow: hidden;   
-    position: relative;   
-  }  
-  #display-box img, #display-box video {   
-    width: 100%;   
-    height: 100%;   
-    object-fit: contain;   
-  }  
-  #audio-icon {   
-    font-size: 80px;   
-    color: white;   
-  }  
-  #question-text {   
-    font-size: 22px;   
-    font-weight: bold;   
-    margin-bottom: 15px;   
-    text-align: center;   
-    min-height: 30px;   
-  }  
-  #answer-input {   
-    padding: 12px;   
-    width: 80%;   
-    max-width: 400px;   
-    border-radius: 4px;   
-    border: 2px solid #333;   
-    font-size: 16px;   
-    margin-top: 15px;   
-    text-align: center;   
-    display: none;   
-    box-sizing: border-box;  
-  }  
-  #submit-ans-btn {  
-    display: none;  
-    margin-top: 15px;  
-    width: 80%;  
-    max-width: 400px;  
-    padding: 12px;  
-    background-color: #228B22;  
-    color: white;  
-    font-size: 18px;  
-    font-weight: bold;  
-    border: none;  
-    border-radius: 4px;  
-    cursor: pointer;  
-    text-align: center;  
-  }  
-  #replay-btn {   
-    position: absolute;   
-    bottom: 10px;   
-    right: 10px;   
-    background: red;   
-    color: white;   
-    border: none;   
-    padding: 5px 10px;   
-    font-weight: bold;   
-    cursor: pointer;   
-    display: none;   
-    border-radius: 4px;   
-    z-index: 10;   
-  }  
-  
-  /* POPUP CONTAINER MODAL */
-  .game-popup {
-    position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(0, 0, 0, 0.85);
-    display: none;
-    justify-content: center;
-    align-items: center;
-    z-index: 1000;
-  }
-  .popup-content {
-    background: white;
-    padding: 30px;
-    border-radius: 12px;
-    text-align: center;
-    max-width: 320px;
-    width: 90%;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RING-MASTER — How To Play</title>
+
+<style>
+  * {
     box-sizing: border-box;
-    position: relative;
-  }
-  .popup-content h2 { margin-top: 0; color: #cc0000; }
-  .popup-content button {
-    width: 100%;
-    padding: 12px;
-    margin-top: 10px;
-    font-size: 16px;
-    font-weight: bold;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-  }
-  .btn-continue { background-color: #228B22; color: white; }
-  .btn-exit { background-color: #d9534f; color: white; }
-
-  /* GREEN CORRECT ANSWER POPUP STYLE */
-  #correctAnswerPopup .popup-content {
-    border: 4px solid #228B22;
-  }
-  #correctAnswerPopup h2 {
-    color: #228B22;
-  }
-  .revealed-answer {
-    font-size: 24px;
-    font-weight: bold;
-    color: #333;
-    margin: 15px 0;
-    padding: 10px;
-    background: #e6f7e6;
-    border-radius: 6px;
-    border: 1px dashed #228B22;
+    margin: 0;
+    padding: 0;
   }
 
-  /* SIGN UP & PLAY PROMO TAB ABOVE GAME OVER POPUP */
-  .signup-banner-tab {
-    background: linear-gradient(135deg, #ff8c00, #ff4500);
-    color: white;
-    padding: 12px 20px;
-    font-size: 16px;
-    font-weight: bold;
-    border-radius: 8px;
+  body {
+    background: #060913;
+    color: #ffffff;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    overflow-x: hidden;
+    padding-bottom: 90px;
+  }
+
+  /* HEADER */
+  header {
     text-align: center;
-    cursor: pointer;
-    margin-bottom: 15px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-    transition: transform 0.2s;
+    padding: 18px 14px 12px;
+    background: linear-gradient(180deg, #0d1b38 0%, #060913 100%);
+    border-bottom: 2px solid #0074D9;
   }
-  .signup-banner-tab:hover {
-    transform: scale(1.03);
+
+  header h1 {
+    font-size: 24px;
+    letter-spacing: 1.5px;
+    color: #ffd700;
+    text-shadow: 0 0 12px rgba(255, 215, 0, 0.5);
+  }
+
+  header p {
+    font-size: 13px;
+    color: #9ecbff;
+    margin-top: 4px;
+  }
+
+  /* LIVE GAMEPLAY DEMO ARENA */
+  .demo-wrapper {
+    max-width: 720px;
+    margin: 16px auto;
+    padding: 0 12px;
+  }
+
+  .demo-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .demo-badge {
+    background: #0074D9;
+    color: #fff;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+
+  #demoStatus {
+    font-size: 13px;
+    font-weight: bold;
+    color: #ffd700;
+  }
+
+  #demoArena {
+    position: relative;
+    width: 100%;
+    height: 270px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid #0074D9;
+    box-shadow: 0 0 25px rgba(0, 116, 217, 0.35);
+    background: #0b132b;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  #demoBg {
+    position: absolute;
+    width: 200%;
+    height: 100%;
+    background: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?fit=crop&w=1600&q=80');
+    background-size: cover;
+    opacity: 0.78;
+    animation: demoScroll 16s linear infinite;
+  }
+
+  @keyframes demoScroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* MINI HUD INSIDE DEMO */
+  .demo-hud-top {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: bold;
+    z-index: 20;
+    text-shadow: 1px 1px 3px #000;
+  }
+
+  .demo-bar-box {
+    position: absolute;
+    bottom: 10px;
+    right: 12px;
+    background: rgba(0, 0, 0, 0.78);
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1.5px solid #0074D9;
+    font-size: 11px;
+    z-index: 20;
+    text-align: center;
+  }
+
+  .demo-bar-track {
+    width: 90px;
+    height: 8px;
+    background: #222;
+    border-radius: 5px;
+    overflow: hidden;
+    margin-top: 3px;
+  }
+
+  #demoBarFill {
+    width: 25%;
+    height: 100%;
+    background: #0074D9;
+    transition: width 0.2s;
+  }
+
+  /* DEMO PAC-MAN PLAYER */
+  #demoPlayer {
+    position: absolute;
+    left: 65px;
+    top: 110px;
+    width: 38px;
+    height: 38px;
+    z-index: 15;
+    transform-origin: center center;
+    transition: transform 0.2s ease-out;
+  }
+
+  .pacman-body {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at 35% 35%, #fff066, #ffd700 65%, #e6ac00 100%);
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.7);
+    clip-path: polygon(100% 48%, 52% 50%, 100% 52%, 100% 100%, 0% 100%, 0% 0%, 100% 0%);
+    transition: clip-path 0.08s ease-out;
+  }
+
+  #demoPlayer.chomping .pacman-body {
+    clip-path: polygon(100% 15%, 48% 50%, 100% 85%, 100% 100%, 0% 100%, 0% 0%, 100% 0%);
+  }
+
+  .pacman-eye {
+    position: absolute;
+    top: 20%;
+    left: 52%;
+    width: 15%;
+    height: 15%;
+    background: #111;
+    border-radius: 50%;
+    z-index: 2;
+  }
+
+  .pacman-eye::after {
+    content: '';
+    position: absolute;
+    top: 15%;
+    left: 20%;
+    width: 35%;
+    height: 35%;
+    background: #fff;
+    border-radius: 50%;
+  }
+
+  #demoPlayer.blown {
+    filter: drop-shadow(-8px 0 8px rgba(180, 235, 255, 0.95));
+  }
+
+  .demo-entity {
+    position: absolute;
+    font-size: 28px;
+    z-index: 12;
+    user-select: none;
+  }
+
+  .demo-caption {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    background: rgba(0, 0, 0, 0.8);
+    border-left: 3px solid #ffd700;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    max-width: 62%;
+    z-index: 25;
+  }
+
+  .demo-controls-hint {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #bbb;
+  }
+
+  .tap-test-btn {
+    background: #1a2a4a;
+    border: 1px solid #4db8ff;
+    color: #4db8ff;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .tap-test-btn:active {
+    background: #0074D9;
+    color: #fff;
+  }
+
+  /* GUIDE SECTIONS */
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 12px;
+  }
+
+  .section-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #4db8ff;
+    margin: 20px 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #1e2d4d;
+    padding-bottom: 6px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+  }
+
+  .card {
+    background: #0f172a;
+    border: 1px solid #1e3a5f;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .card.danger {
+    border-color: #6b1d2f;
+    background: #180d16;
+  }
+
+  .card.warn {
+    border-color: #6b4c1d;
+    background: #1a150b;
+  }
+
+  .card-icon {
+    font-size: 30px;
+    min-width: 38px;
+    text-align: center;
+    line-height: 1.1;
+  }
+
+  .card-info h3 {
+    font-size: 14px;
+    margin-bottom: 4px;
+    color: #fff;
+  }
+
+  .card-info p {
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.4;
+  }
+
+  .tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: bold;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+
+  .tag-good { background: #064e3b; color: #6ee7b7; }
+  .tag-warn { background: #78350f; color: #fcd34d; }
+  .tag-bad  { background: #7f1d1d; color: #fca5a5; }
+
+  /* STICKY PLAY BUTTON */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: rgba(6, 9, 19, 0.95);
+    border-top: 2px solid #0074D9;
+    padding: 12px;
+    text-align: center;
+    z-index: 100;
+  }
+
+  .play-btn {
+    background: linear-gradient(90deg, #0074D9, #00a8ff);
+    color: #fff;
+    border: none;
+    padding: 12px 34px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(0, 168, 255, 0.5);
+    letter-spacing: 1px;
+  }
+
+  .play-btn:active {
+    transform: scale(0.97);
   }
 </style>
-</head>  
-<body>  
-<header>  
-  <div>Score: <span id="score">0</span></div>  
-  <div>Timer: <span id="timer">30</span></div>  
-  <div id="lives-display">Lives: </div>  
-</header>  
+</head>
+<body>
 
-<div id="game-zone">  
-  <button id="start-btn">▶</button>    
-  <div id="question-text"></div>  
-  <div id="display-box">  
-    <button id="replay-btn">replay</button>  
-    <img id="game-img" style="display:none;" alt="Quiz Element">  
-    <video id="game-video" style="display:none;"></video>  
-    <div id="audio-icon" style="display:none;">🔊</div>  
-  </div>  
-  <input type="text" id="answer-input" placeholder="Type your answer here...">  
-  <button id="submit-ans-btn">SUBMIT</button>  
-</div>  
+<header>
+  <h1>🟡 RING-MASTER — HOW TO PLAY</h1>
+  <p>Tap to fly, chomp rings & fruits, dodge enemies, and fill your R10 bar!</p>
+</header>
 
-<div class="game-popup" id="correctAnswerPopup">  
-  <div class="popup-content">  
-    <h2>💡 CORRECT ANSWER</h2>  
-    <p>The right answer was:</p>
-    <div class="revealed-answer" id="revealedAnswerText">---</div>  
-    <button class="btn-continue" id="correctPopNextBtn">NEXT</button>  
-  </div>  
-</div>  
+<!-- LIVE GAMEPLAY SIMULATION -->
+<div class="demo-wrapper">
+  <div class="demo-header">
+    <span class="demo-badge">▶ Live Gameplay Preview</span>
+    <span id="demoStatus">Chomping Rings & Fruits</span>
+  </div>
 
-<div class="game-popup" id="lifePopup">  
-  <div class="popup-content">  
-    <h2>❌ YOU DIED</h2>  
-    <p id="life-popup-msg">You lost a life! Would you like to continue?</p>  
-    <button class="btn-continue" id="popContinueBtn">CONTINUE</button>  
-    <button class="btn-exit" id="popExitBtn">EXIT</button>  
-  </div>  
-</div>  
+  <div id="demoArena" title="Tap anywhere inside to test jump!">
+    <div id="demoBg"></div>
 
-<div class="game-popup" id="gameOverPopup">  
-  <div class="popup-content">  
-    <!-- Sign Up & Play Tab Above Game Over Details -->
-    <div class="signup-banner-tab" onclick="location.href='index.html'">
-      🚀 Sign Up and Play
+    <div class="demo-hud-top">
+      <div>R: <span id="demoScore">0.00</span> &nbsp;|&nbsp; ❤️ 2</div>
+      <div>💍 <span id="demoRings">0</span></div>
     </div>
-    <h2 style="color: #004d00;">🎉 GAME OVER</h2>  
-    <p style="font-size: 18px; font-weight: bold;">Final Score: <span id="finalScoreLabel">0</span></p>  
-    <button class="btn-exit" onclick="location.href='muustandigamin.html'">OK</button>  
-  </div>  
-</div>  
 
-<script type="module">  
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";  
-  import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";  
-  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";  
-  
-  const firebaseConfig = {  
-    apiKey: "AIzaSyBqJTLjxhZBCsvjrTH_cG0fkXlElG6BqTg",  
-    authDomain: "tose-ccf8f.firebaseapp.com",  
-    databaseURL: "https://tose-ccf8f-default-rtdb.europe-west1.firebasedatabase.app",  
-    projectId: "tose-ccf8f",  
-    storageBucket: "tose-ccf8f.appspot.com",  
-  };  
-  
-  const app = initializeApp(firebaseConfig);  
-  const db = getDatabase(app);  
-  const auth = getAuth(app);  
-  
-  let uid, lives = 3, score = 0, timerInterval = null, countdown = 30;  
-  let pool = [], currentItem = null, currentQuestionIdx = -1;  
-  let activeAudio = null;  
-  
-  onAuthStateChanged(auth, async (user) => {  
-    if(!user) { location.href = "login.html"; return; }  
-    uid = user.uid;  
-    
-    // ✅ Lives forced to 3 on page load / refresh, independent of local storage settings
-    lives = 3;  
-    updateLivesDisplay();   
-  });  
-  
-  document.getElementById('start-btn').onclick = async function() {  
-    this.style.display = 'none';  
-    lives = 3; // Ensure lives start at 3 fresh
-    updateLivesDisplay();  
-      
-    document.getElementById('display-box').style.display = 'flex';  
-    document.getElementById('answer-input').style.display = 'block';  
-    document.getElementById('submit-ans-btn').style.display = 'block';  
-      
-    await loadMediaPool();  
-    nextRound();  
-  };  
-  
-  async function loadMediaPool() {  
-    pool = [];  
-    
-    // Fetch Images (Target: 6 items)
-    let imgSnap = await get(ref(db, "quizMedia/image"));  
-    let imgVal = imgSnap.val() || {};  
-    let images = [];
-    for(let key in imgVal){  
-      images.push({id: key, type: 'image', ...imgVal[key]});  
-    }
-    // Shuffle and pick up to 6 images
-    images.sort(() => Math.random() - 0.5);
-    pool.push(...images.slice(0, 6));
+    <div id="demoPlayer">
+      <div class="pacman-body"></div>
+      <div class="pacman-eye"></div>
+    </div>
 
-    // Fetch Audios (Target: 6 items)
-    let audioSnap = await get(ref(db, "quizMedia/audio"));  
-    let audioVal = audioSnap.val() || {};  
-    let audios = [];
-    for(let key in audioVal){  
-      audios.push({id: key, type: 'audio', ...audioVal[key]});  
-    }
-    // Shuffle and pick up to 6 audios
-    audios.sort(() => Math.random() - 0.5);
-    pool.push(...audios.slice(0, 6));
+    <div class="demo-caption" id="demoCaption">
+      Tap anywhere on the screen to stay airborne. Don't fall to the bottom!
+    </div>
 
-    // Final total pool shuffle so audio/image items mix seamlessly
-    pool.sort(() => Math.random() - 0.5);
-  }  
-  
-  async function nextRound() {  
-    clearInterval(timerInterval);  
-    if(activeAudio) { activeAudio.pause(); activeAudio = null; }  
-      
-    document.getElementById('game-img').style.display = 'none';  
-    document.getElementById('game-video').style.display = 'none';  
-    document.getElementById('audio-icon').style.display = 'none';  
-    document.getElementById('replay-btn').style.display = 'none';  
-    document.getElementById('answer-input').value = '';  
-  
-    if(lives <= 0) { showEndGameModal(); return; }  
-    if(pool.length === 0) { alert("No challenges loaded inside Firebase database paths!"); return; }  
-  
-    // Infinite looping / recycling: pick a random item from our 12-file restricted pool
-    currentItem = pool[Math.floor(Math.random() * pool.length)];  
-    
-    // Pick a valid active question index from this item
-    let validIndices = [];
-    if(currentItem.questions) {
-      for(let i = 0; i < currentItem.questions.length; i++) {
-        if(currentItem.questions[i] !== undefined && currentItem.questions[i] !== "") {
-          validIndices.push(i);
-        }
-      }
-    }
+    <div class="demo-bar-box">
+      <div style="color:#4db8ff;font-weight:bold;">R<span id="demoBarText">2.50</span> / R10</div>
+      <div class="demo-bar-track">
+        <div id="demoBarFill"></div>
+      </div>
+    </div>
+  </div>
 
-    if(validIndices.length === 0) {
-      nextRound();
-      return;
-    }
+  <div class="demo-controls-hint">
+    <span>👆 <strong>Tap screen</strong> to jump & stay in the air</span>
+    <button class="tap-test-btn" id="tapTestBtn">Tap to Jump</button>
+  </div>
+</div>
 
-    currentQuestionIdx = validIndices[Math.floor(Math.random() * validIndices.length)];  
-  
-    document.getElementById('question-text').innerText = currentItem.questions[currentQuestionIdx];  
-      
-    if(currentItem.type === 'image'){  
-      const img = document.getElementById('game-img');  
-      img.src = currentItem.data;  
-      img.style.display = 'block';  
-    } else if(currentItem.type === 'audio'){  
-      document.getElementById('audio-icon').style.display = 'block';  
-      activeAudio = new Audio(currentItem.data);  
-      activeAudio.play().catch(e => console.log("Autoplay caught, user interaction needed."));  
-      document.getElementById('replay-btn').style.display = 'block';  
-    }  
-  
-    startTimer();  
-  }  
-  
-  function startTimer() {  
-    clearInterval(timerInterval);  
-    countdown = 30;  
-    document.getElementById('timer').innerText = countdown;  
-      
-    timerInterval = setInterval(() => {  
-      countdown--;  
-      document.getElementById('timer').innerText = countdown;  
-      if(countdown <= 0) {  
-        clearInterval(timerInterval);  
-        handleWrongAnswer();  
-      }  
-    }, 1000);  
-  }  
-  
-  document.getElementById('replay-btn').onclick = function() {  
-    if(countdown <= 0) return;  
-    if(currentItem.type === 'audio' && activeAudio) {  
-      activeAudio.currentTime = 0;  
-      activeAudio.play();  
-    }  
-  };  
-  
-  document.getElementById('submit-ans-btn').onclick = function() {  
-    validateUserResponse();  
-  };  
-  
-  function normalizeText(str) {
-    if (!str) return "";
-    return str.toString()
-              .toLowerCase()
-              .replace(/[^a-z0-9]/g, "") 
-              .trim();
+<div class="container">
+
+  <!-- SECTION 1: CORE RULES -->
+  <div class="section-title">🎯 Core Controls & Rules</div>
+  <div class="grid">
+    <div class="card">
+      <div class="card-icon">👆</div>
+      <div class="card-info">
+        <span class="tag tag-good">Control</span>
+        <h3>Tap to Stay Up</h3>
+        <p>Tap anywhere on the screen to flap upward against gravity. If you drop to the bottom edge, you lose!</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-icon">💍</div>
+      <div class="card-info">
+        <span class="tag tag-good">Must Collect</span>
+        <h3>Catch Every Ring</h3>
+        <p>Chomp rings as they fly in. Missing <strong>5 rings</strong> ends your run (unless Eagle Boost is active).</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-icon">📊</div>
+      <div class="card-info">
+        <span class="tag tag-good">Earnings Bar</span>
+        <h3>Fill R0 → R10</h3>
+        <p>Every fruit fills your bottom-right progress bar. Each time it reaches <strong>R10.00</strong>, R10 banks into your score!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: WATCH OUT FOR SIZE & BOXES -->
+  <div class="section-title">⚠️ Foods That Expand You & Mystery Boxes</div>
+  <div class="grid">
+    <div class="card warn">
+      <div class="card-icon">🍪</div>
+      <div class="card-info">
+        <span class="tag tag-warn">Body +3%</span>
+        <h3>Cookie (Avoid Getting Huge!)</h3>
+        <p>Spawns every 6s and crosses fast (3s). Eating it gives <strong>no points</strong> and enlarges your body by <strong>3%</strong>, making dodging harder!</p>
+      </div>
+    </div>
+
+    <div class="card warn">
+      <div class="card-icon">🍔</div>
+      <div class="card-info">
+        <span class="tag tag-warn">Body +5%</span>
+        <h3>Burger (Avoid Getting Huge!)</h3>
+        <p>Spawns every 8s and crosses fast (3s). Eating it gives <strong>no points</strong> and swells your body by <strong>5%</strong>.</p>
+      </div>
+    </div>
+
+    <div class="card warn">
+      <div class="card-icon">📦➡️🌬️</div>
+      <div class="card-info">
+        <span class="tag tag-warn">Zig-Zag Trap</span>
+        <h3>Mystery Box & Wind Blower</h3>
+        <p>Zig-zags across the screen. Smashing it spawns a <strong>🌬️ Blower</strong> on the left for <strong>6 seconds</strong> that blows straight wind—pushing you forward and blowing away items in its path!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: ENEMIES TO AVOID -->
+  <div class="section-title">☠️ Enemies to Avoid</div>
+  <div class="grid">
+    <div class="card danger">
+      <div class="card-icon">🪰</div>
+      <div class="card-info">
+        <span class="tag tag-bad">Instant Loss</span>
+        <h3>Giant Wave Fly</h3>
+        <p>Flies in steep up-and-down waves. Touching it ends your round immediately unless you have Eagle Boost.</p>
+      </div>
+    </div>
+
+    <div class="card danger">
+      <div class="card-icon">👻</div>
+      <div class="card-info">
+        <span class="tag tag-bad">-30% Bar Drain</span>
+        <h3>Dashing Ghost</h3>
+        <p>Floats in, locks onto your height after 2 seconds, and dashes straight at you—draining <strong>30%</strong> of your R10 bar!</p>
+      </div>
+    </div>
+
+    <div class="card danger">
+      <div class="card-icon">🚀</div>
+      <div class="card-info">
+        <span class="tag tag-bad">Instant Loss</span>
+        <h3>Arc Rocket</h3>
+        <p>Launches from the bottom right in a high curve across the screen. Stay under or over its flight arc.</p>
+      </div>
+    </div>
+
+    <div class="card danger">
+      <div class="card-icon">🥊</div>
+      <div class="card-info">
+        <span class="tag tag-bad">Laser Lock-On</span>
+        <h3>Boxing Glove</h3>
+        <p>Tracks you with a <strong>red laser</strong> for 3 seconds before launching a giant punch. Move away as soon as the laser locks!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: FRUITS & BOOSTS -->
+  <div class="section-title">🍓 Fruits & Power Boosts</div>
+  <div class="grid">
+    <div class="card">
+      <div class="card-icon">🫐🍓🍌🍉</div>
+      <div class="card-info">
+        <span class="tag tag-good">Score Multipliers</span>
+        <h3>Chomp Fruits</h3>
+        <p><strong>🫐 R0.07</strong> &bull; <strong>🍓 R0.25</strong> &bull; <strong>🍌 R0.50</strong> &bull; <strong>🍉 R0.85</strong>. Your mouth opens automatically as you approach food!</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-icon">🧲🌩⚡</div>
+      <div class="card-info">
+        <span class="tag tag-good">Eagle Mode 🦅</span>
+        <h3>Power Boosts</h3>
+        <p>Transforms you into an invincible <strong>🦅 Eagle</strong> (7s / 14s / 25s) that pulls all fruits to you and smashes through enemies!</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="bottom-bar">
+  <button class="play-btn" onclick="goBackToGame()">GOT IT — START PLAYING ▶</button>
+</div>
+
+<script>
+  const arena = document.getElementById("demoArena");
+  const player = document.getElementById("demoPlayer");
+  const statusEl = document.getElementById("demoStatus");
+  const captionEl = document.getElementById("demoCaption");
+  const scoreEl = document.getElementById("demoScore");
+  const ringsEl = document.getElementById("demoRings");
+  const barTextEl = document.getElementById("demoBarText");
+  const barFillEl = document.getElementById("demoBarFill");
+
+  let py = 110;
+  let px = 65;
+  let vy = 0;
+  let scale = 1.0;
+  let ringsCount = 0;
+  let barVal = 2.50;
+  let manualJumpTimer = 0;
+
+  function jumpPlayer() {
+    vy = -5.5;
+    manualJumpTimer = 45;
   }
 
-  function validateUserResponse() {  
-    if(!currentItem || currentQuestionIdx === -1) return;  
-      
-    let userAnsRaw = document.getElementById('answer-input').value;  
-    let correctAnsRaw = currentItem.answers[currentQuestionIdx];  
-  
-    if(normalizeText(userAnsRaw) === normalizeText(correctAnsRaw)) {  
-      clearInterval(timerInterval);  
-      score += countdown;   
-      document.getElementById('score').innerText = score;  
-      nextRound();  
-    } else {  
-      clearInterval(timerInterval);  
-      handleWrongAnswer();  
-    }  
-  }  
-  
-  function handleWrongAnswer() {  
-    lives--;  
-    updateLivesDisplay();  
-    
-    if(activeAudio) activeAudio.pause();  
+  arena.addEventListener("click", jumpPlayer);
+  document.getElementById("tapTestBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    jumpPlayer();
+  });
 
-    let correctAns = currentItem.answers[currentQuestionIdx].toString().trim();
-    document.getElementById('revealedAnswerText').innerText = correctAns;
-    document.getElementById('correctAnswerPopup').style.display = 'flex';
-  }  
-  
-  document.getElementById('correctPopNextBtn').onclick = function() {  
-    document.getElementById('correctAnswerPopup').style.display = 'none';  
-    
-    if(lives <= 0) {  
-      showEndGameModal();  
-    } else {  
-      document.getElementById('lifePopup').style.display = 'flex';  
-    }  
-  };
+  // Physics loop for live demo player
+  setInterval(() => {
+    vy += 0.32;
+    py += vy;
 
-  document.getElementById('popContinueBtn').onclick = function() {  
-    document.getElementById('lifePopup').style.display = 'none';  
-    nextRound();  
-  };  
-  
-  document.getElementById('popExitBtn').onclick = function() {  
-    location.href = "muustandigamin.html";  
-  };  
-  
-  function updateLivesDisplay() {  
-    let out = '';  
-    for(let i=0; i<lives; i++) out += '❤️ ';  
-    document.getElementById('lives-display').innerText = "Lives: " + (out || "None");  
-  }  
-  
-  function showEndGameModal() {  
-    clearInterval(timerInterval);  
-    if(activeAudio) activeAudio.pause();  
-    document.getElementById('lifePopup').style.display = 'none';  
-    document.getElementById('correctAnswerPopup').style.display = 'none'; 
-    document.getElementById('finalScoreLabel').innerText = score;  
-    document.getElementById('gameOverPopup').style.display = 'flex';  
-    // Note: Leaderboard submission calls have been fully removed per instructions.
-  }  
-</script>  
-</body>  
+    // Auto-pilot gentle flapping when user isn't manually tapping
+    if (manualJumpTimer > 0) {
+      manualJumpTimer--;
+    } else if (py > 125) {
+      vy = -5.2;
+    }
+
+    if (py < 18) { py = 18; vy = 0; }
+    if (py > 205) { py = 205; vy = -5.5; }
+
+    player.style.top = py + "px";
+    player.style.left = px + "px";
+  }, 20);
+
+  // Scripted live gameplay showcase loop
+  const scenarios = [
+    {
+      title: "1. Chomp Rings & Fruits",
+      caption: "Open mouth automatically when close to 💍 rings and 🍓 fruits to fill your R10 bar!",
+      run: () => {
+        scale = 1.0;
+        px = 65;
+        player.classList.remove("blown");
+        player.style.transform = `scale(${scale})`;
+
+        spawnDemoItem("💍", 115, 2200, () => {
+          ringsCount++;
+          ringsEl.innerText = ringsCount;
+          barVal = Math.min(10, barVal + 0.25);
+          updateDemoBar();
+        });
+
+        setTimeout(() => {
+          spawnDemoItem("🍓", 105, 2200, () => {
+            barVal = Math.min(10, barVal + 0.50);
+            updateDemoBar();
+          });
+        }, 1200);
+      }
+    },
+    {
+      title: "2. Avoid 🍪 & 🍔 (Body Expands!)",
+      caption: "Watch out! Eating 🍪 (+3%) or 🍔 (+5%) enlarges your character and makes dodging harder!",
+      run: () => {
+        spawnDemoItem("🍔", 115, 2000, () => {
+          scale = 1.32;
+          player.style.transform = `scale(${scale})`;
+        });
+      }
+    },
+    {
+      title: "3. Dodge Enemies (🪰 👻 🚀 🥊)",
+      caption: "Dodge flies, ghosts, rockets, and red laser punches—or you lose a life / 30% bar!",
+      run: () => {
+        // Spawn enemy high while player stays low
+        manualJumpTimer = 80;
+        vy = 2;
+        const enemy = document.createElement("div");
+        enemy.className = "demo-entity";
+        enemy.innerText = "🚀";
+        enemy.style.top = "42px";
+        enemy.style.left = arena.clientWidth + "px";
+        enemy.style.transform = "scaleX(-1)";
+        arena.appendChild(enemy);
+
+        let ex = arena.clientWidth;
+        const t = setInterval(() => {
+          ex -= 6;
+          enemy.style.left = ex + "px";
+          if (ex < -50) {
+            enemy.remove();
+            clearInterval(t);
+          }
+        }, 20);
+      }
+    },
+    {
+      title: "4. 📦 Mystery Box → 🌬️ Blower Wind",
+      caption: "Smashing 📦 spawns 🌬️ on the left! Straight wind blows items away and pushes you forward!",
+      run: () => {
+        scale = 1.0;
+        player.style.transform = `scale(1)`;
+
+        spawnDemoItem("📦", 115, 1600, () => {
+          // Spawn blower on left + straight wind streak
+          const blower = document.createElement("div");
+          blower.className = "demo-entity";
+          blower.innerText = "🌬️";
+          blower.style.left = "10px";
+          blower.style.top = "102px";
+          blower.style.fontSize = "36px";
+          arena.appendChild(blower);
+
+          const wind = document.createElement("div");
+          wind.style.position = "absolute";
+          wind.style.left = "50px";
+          wind.style.top = "112px";
+          wind.style.height = "26px";
+          wind.style.width = "0px";
+          wind.style.background = "linear-gradient(90deg, rgba(200,245,255,0.65), rgba(200,245,255,0.1))";
+          wind.style.borderRadius = "12px";
+          wind.style.zIndex = "11";
+          arena.appendChild(wind);
+
+          player.classList.add("blown");
+          let w = 0;
+          const blowTick = setInterval(() => {
+            w = Math.min(arena.clientWidth - 60, w + 18);
+            wind.style.width = w + "px";
+            if (px < 175) px += 1.4; // Pushed forth by wind
+          }, 20);
+
+          setTimeout(() => {
+            clearInterval(blowTick);
+            blower.remove();
+            wind.remove();
+            player.classList.remove("blown");
+            // Return smoothly to original position
+            const ret = setInterval(() => {
+              px -= 2.5;
+              if (px <= 65) {
+                px = 65;
+                clearInterval(ret);
+              }
+            }, 20);
+          }, 2600);
+        });
+      }
+    }
+  ];
+
+  function updateDemoBar() {
+    if (barVal >= 10) barVal = 1.0;
+    barTextEl.innerText = barVal.toFixed(2);
+    barFillEl.style.width = (barVal * 10) + "%";
+  }
+
+  function spawnDemoItem(emoji, topY, durationMs, onEat) {
+    const el = document.createElement("div");
+    el.className = "demo-entity";
+    el.innerText = emoji;
+    el.style.top = topY + "px";
+    const startX = arena.clientWidth;
+    el.style.left = startX + "px";
+    arena.appendChild(el);
+
+    const speed = (startX + 40) / (durationMs / 20);
+    let curX = startX;
+    let eaten = false;
+
+    const timer = setInterval(() => {
+      curX -= speed;
+      el.style.left = curX + "px";
+
+      // Open Pac-Man mouth when approaching
+      if (!eaten && curX - px < 95 && curX > px - 10) {
+        player.classList.add("chomping");
+      }
+
+      if (!eaten && Math.abs(curX - px) < 28) {
+        eaten = true;
+        setTimeout(() => player.classList.remove("chomping"), 180);
+        el.remove();
+        clearInterval(timer);
+        if (onEat) onEat();
+        return;
+      }
+
+      if (curX < -40) {
+        player.classList.remove("chomping");
+        el.remove();
+        clearInterval(timer);
+      }
+    }, 20);
+  }
+
+  let stepIndex = 0;
+  function runNextScenario() {
+    const current = scenarios[stepIndex];
+    statusEl.innerText = current.title;
+    captionEl.innerText = current.caption;
+    current.run();
+    stepIndex = (stepIndex + 1) % scenarios.length;
+  }
+
+  runNextScenario();
+  setInterval(runNextScenario, 4500);
+
+  function goBackToGame() {
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      location.href = "slide.html";
+    }
+  }
+</script>
+
+</body>
 </html>
