@@ -23,6 +23,40 @@ body {
   padding: 20px;
 }
 
+/* UPPER CENTER HOW TO PLAY */
+#howToPlay {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.22);
+  color: white;
+  padding: 8px 18px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 14px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  z-index: 10;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+#howToPlay:hover {
+  transform: translateX(-50%) scale(1.04);
+  background: rgba(255, 255, 255, 0.38);
+  box-shadow: 0 6px 18px rgba(0, 240, 255, 0.4);
+}
+
+#howToPlay:active {
+  transform: translateX(-50%) scale(0.97);
+}
+
 /* NAV */
 #profile {
   position: absolute;
@@ -164,6 +198,7 @@ body {
 
 <body>
 
+<div id="howToPlay" onclick="location.href='tutorial.html'">HOW TO PLAY</div>
 <div id="messages" onclick="location.href='wallet-form.html'"></div>
 <div id="profile" onclick="location.href='profile.html'"></div>
 <div id="winnersTab" onclick="openActiveWinnerModal()">WINNERS</div>
