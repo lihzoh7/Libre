@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RING-MASTER</title>
+
+<style>
+body{
+  margin:0;
+  background:black;
+  overflow:hidden;
+  font-family:Arial;
+  color:white;
+}
+
+/* GAME AREA (MOBILE FULLSCREEN) */
+#game{
+  width:100vw;
+  height:100vh;
+  position:relative;
+  overflow:hidden;
+}
+
+/* SCROLLING BACKGROUND */
+#bg{
+  position:absolute;
+  width:200%;
+  height:100%;
+  background:url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?fit=crop&w=1600&q=80');
+  background-size:cover;
+  animation:scroll 20s linear infinite;
+}
+
+@keyframes scroll{
+  from{transform:translateX(0)}
+  to{transform:translateX(-50%)}
+}
+
+/* PLAYER (PAC-MAN STYLE 🟡 WITH EYE & CHOMP) */
+#player{
+  position:absolute;
+  left:80px;
+  top:200px;
+  width:44px;
+  height:44px;
+  z-index:10;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transform-origin:center center;
+  transition: transform 0.15s ease-out;
+}
+
+.pacman-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 35% 35%, #fff066, #ffd700 65%, #e6ac00 100%);
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+  clip-path: polygon(100% 48%, 52% 50%, 100% 52%, 100% 100%, 0% 100%, 0% 0%, 100% 0%);
+  transition: clip-path 0.08s ease-out;
+}
+
+#player.chomping .pacman-body {
+  clip-path: polygon(100% 15%, 48% 50%, 100% 85%, 100% 100%, 0% 100%, 0% 0%, 100% 0%);
+}
+
+.pacman-eye {
+  position: absolute;
+  top: 20%;
+  left: 52%;
+  width: 15%;
+  height: 15%;
+  background: #111;
+  border-radius: 50%;
+  z-index: 2;
+}
+
+.pacman-eye::after {
+  content: '';
+  position: absolute;
+  top: 15%;
+  left: 20%;
+  width: 35%;
+  height: 35%;
+  background: #fff;
+  border-radius: 50%;
+}
+
+/* PLAYER BLOWN VISUAL EFFECT */
+#player.blown-effect {
+  filter: drop-shadow(-10px 0 8px rgba(180, 235, 255, 0.95));
+}
+
+.player-wind-streak {
+  position: absolute;
+  height: 3px;
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(220,248,255,0.95), rgba(255,255,255,0));
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 15;
+}
+
+/* HUD */
+#hud{
+  position:absolute;
+  top:10px;
+  left:10px;
+  z-index:50;
+}
+
+#center{
+  position:absolute;
+  top:10px;
+  width:100%;
+  text-align:center;
+  font-weight:bold;
+}
+
+/* BOTTOM-RIGHT ACCUMULATOR BAR */
+#accumulatorHud{
+  position:absolute;
+  bottom:20px;
+  right:20px;
+  z-index:60;
+  text-align:center;
+  background:rgba(0, 0, 0, 0.75);
+  padding:10px 14px;
+  border-radius:12px;
+  border:2px solid #0074D9;
+}
+#accumulatedAmount{
+  font-weight:bold;
+  font-size:16px;
+  margin-bottom:6px;
+  color:#4db8ff;
+}
+#barRow{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.barEndpoint{
+  font-weight:bold;
+  font-size:13px;
+  color:#ddd;
+}
+#progressBarContainer{
+  width:130px;
+  height:14px;
+  background:#222;
+  border-radius:7px;
+  overflow:hidden;
+  border:1px solid #555;
+}
+#progressBarFill{
+  width:0%;
+  height:100%;
+  background:#0074D9;
+  transition:width 0.1s linear;
+}
+
+.popup{
+  display:none; 
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  background:#111;
+  padding:30px;
+  border-radius:16px;
+  text-align:center;
+  z-index:100;
+  width:300px;
+  box-shadow:0 0 25px rgba(0,0,0,0.9);
+  border:2px solid #0074D9;
+}
+
+.popup button{
+  padding:10px 14px;
+  margin:5px;
+  font-size:18px;
+  border:none;
+  border-radius:8px;
+  background:#0074D9;
+  color:white;
+  cursor:pointer;
+}
+
+/* MISS POPUP */
+.miss{
+  position:absolute;
+  top:80px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#ff4d4d;
+  padding:8px 15px;
+  border-radius:8px;
+}
+
+/* OBJECTS */
+.ring,.fruit,.enemy,.food,.box-item{
+  position:absolute;
+  font-size:30px;
+  user-select:none;
+}
+
+/* BOX SHATTER PIECES */
+.box-shard {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: linear-gradient(135deg, #d29b62, #8c5828);
+  border: 1px solid #5c3714;
+  border-radius: 2px;
+  z-index: 25;
+  pointer-events: none;
+}
+
+/* BLOWER & REALISTIC STRAIGHT WIGGLING WIND */
+.blower-unit {
+  position: absolute;
+  font-size: 46px;
+  z-index: 35;
+  user-select: none;
+  filter: drop-shadow(0 0 8px rgba(173, 216, 230, 0.8));
+}
+
+.wind-stream-container {
+  position: absolute;
+  height: 54px;
+  pointer-events: none;
+  z-index: 30;
+  overflow: visible;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+<div id="bg"></div>
+
+<!-- PAC-MAN CHARACTER -->
+<div id="player">
+  <div class="pacman-body"></div>
+  <div class="pacman-eye"></div>
+</div>
+
+<div id="hud">
+R: <span id="score">0.00</span><br>
+❤️ <span id="lives">0</span>
+</div>
+
+<div id="center">
+💍 <span id="rings">0</span>
+</div>
+
+<!-- BOTTOM RIGHT ACCUMULATOR BAR -->
+<div id="accumulatorHud">
+  <div id="accumulatedAmount">R<span id="barAmountText">0.00</span></div>
+  <div id="barRow">
+    <span class="barEndpoint">R0</span>
+    <div id="progressBarContainer">
+      <div id="progressBarFill"></div>
+    </div>
+    <span class="barEndpoint">R10</span>
+  </div>
+</div>
+
+<div id="popup" class="popup"></div>
+
+<!-- SOUND EFFECTS -->
+<audio id="bgMusic" src="slidetapper.mp3" loop></audio>
+<audio id="rocketAudio" src="rocket.mp3" preload="auto"></audio>
+<audio id="ghostAudio" src="ghost.mp3" preload="auto"></audio>
+<audio id="flyAudio" src="fly.mp3" preload="auto"></audio>
+<audio id="gloveAudio" src="glove.mp3" preload="auto"></audio>
+<audio id="chowAudio" src="chow.mp3" preload="auto"></audio>
+<audio id="burpAudio" src="burp.mp3" preload="auto"></audio>
+<audio id="smashAudio" src="smash.mp3" preload="auto"></audio>
+
+</div>
+
+<script type="module">
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    location.reload();
+  }
+});
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getDatabase, ref, push, set } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBqJTLjxhZBCsvjrTH_cG0fkXlElG6BqTg",
+  authDomain: "tose-ccf8f.firebaseapp.com",
+  databaseURL: "https://tose-ccf8f-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "tose-ccf8f",
+  storageBucket: "tose-ccf8f.appspot.com",
+  messagingSenderId: "475447495901",
+  appId: "1:475447495901:web:9189276a162a3680afdf34"
+};
+  
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const auth = getAuth(app);
+
+let user;
+let gameOverTriggered = false;
+let invulnerable = false;
+
+async function saveScore(finalScore){
+  if(!user) return;
+  try {
+    const uid = user.uid;
+    const time = Date.now();
+    const formattedScore = Number(finalScore.toFixed(2));
+
+    // ✅ Pushes every single session score directly to earnings ledger
+    await push(ref(db, "earnings/" + uid), {
+      score: formattedScore,
+      timestamp: time,
+      claimed: false
+    });
+
+  } catch(err) {
+    console.error("Error saving score to earnings:", err);
+  }
+}
+
+/* GAME VARIABLES */
+let y = 200, velocity = 0;
+const BASE_PLAYER_X = 80;
+let playerX = BASE_PLAYER_X;
+let playerScale = 1.0;
+let gravity = 0.6, jump = -10;
+
+let score = 0;        
+let barProgress = 0;
+const BAR_GOAL = 10;
+let gameLives = 0;
+
+let rings = 0;
+let missed = 0;
+
+let running = false;
+let boostActive = false;
+let boostOnScreen = false;
+let boostCooldown = false;
+let boostDuration = 0;
+let speedMultiplier = 1;
+
+// Active blower state for straight-line wind physics
+let activeBlower = null; // { y, height, startX, reachX }
+
+const player = document.getElementById("player");
+const popup = document.getElementById("popup");
+const game = document.getElementById("game");
+
+const rocketAudio = document.getElementById("rocketAudio");
+const ghostAudio = document.getElementById("ghostAudio");
+const flyAudio = document.getElementById("flyAudio");
+const gloveAudio = document.getElementById("gloveAudio");
+const chowAudio = document.getElementById("chowAudio");
+const burpAudio = document.getElementById("burpAudio");
+const smashAudio = document.getElementById("smashAudio");
+
+function playSound(audioEl) {
+  if (!audioEl) return;
+  audioEl.currentTime = 0;
+  audioEl.play().catch(() => {});
+}
+
+function renderPacManHTML() {
+  return `<div class="pacman-body"></div><div class="pacman-eye"></div>`;
+}
+
+function setPlayerScale(newScale) {
+  playerScale = newScale;
+  player.style.transform = `scale(${playerScale})`;
+}
+
+function triggerChompAnim() {
+  if (boostActive) return;
+  player.classList.add("chomping");
+  setTimeout(() => {
+    player.classList.remove("chomping");
+  }, 220);
+}
+
+function updateBarUI(){
+  barProgress = Number(Math.max(0, barProgress).toFixed(4));
+  document.getElementById("barAmountText").innerText = barProgress.toFixed(2);
+  let percentage = Math.min((barProgress / BAR_GOAL) * 100, 100);
+  document.getElementById("progressBarFill").style.width = percentage + "%";
+}
+
+function startGame(){
+  gameOverTriggered = false;
+  invulnerable = false;
+  running = true;
+  playerX = BASE_PLAYER_X;
+  playerScale = 1.0;
+  player.style.left = playerX + "px";
+  player.style.transform = `scale(1)`;
+  updateBarUI();
+  document.getElementById("bgMusic").play().catch(e => console.log("Audio waiting for user interaction."));
+  
+  update();
+  spawnRings();
+  spawnEnemies();    
+  spawnGhost();      
+  spawnFruits();
+  spawnGrowthFoods(); // 🍪 and 🍔
+  spawnBoxes();       // 📦 -> shatters -> 🌬️
+  spawnBoost();     
+  spawnRockets();   
+  spawnGlove();     
+}
+
+document.addEventListener("click",(e)=>{
+  if(e.target.closest(".popup")) return; 
+  velocity = jump;
+});
+
+function isInWindStream(rect) {
+  if (!activeBlower) return false;
+  const windTop = activeBlower.y - 26;
+  const windBottom = activeBlower.y + 26;
+  const objCenterY = rect.top + rect.height / 2;
+  const withinY = objCenterY >= windTop && objCenterY <= windBottom;
+  const withinX = rect.right >= activeBlower.startX && rect.left <= activeBlower.reachX;
+  return withinY && withinX;
+}
+
+function spawnPlayerWindStreak(pRect) {
+  if (Math.random() > 0.35) return;
+  const streak = document.createElement("div");
+  streak.className = "player-wind-streak";
+  streak.style.width = (25 + Math.random() * 35) + "px";
+  streak.style.left = (pRect.left - 25) + "px";
+  streak.style.top = (pRect.top + Math.random() * pRect.height) + "px";
+  game.appendChild(streak);
+
+  let life = 0;
+  const anim = setInterval(() => {
+    life++;
+    streak.style.left = (streak.offsetLeft + 9) + "px";
+    streak.style.opacity = String(1 - life / 12);
+    if (life >= 12) {
+      streak.remove();
+      clearInterval(anim);
+    }
+  }, 16);
+}
+
+function update(){
+  if(!running || gameOverTriggered) return;
+
+  velocity += gravity;
+  y += velocity;
+
+  if(y < 0) y = 0; 
+
+  if(y > window.innerHeight - 80){
+    lose();
+    return;
+  }
+
+  // Check if player is caught in the straight-line wind from the left blower
+  const pRect = player.getBoundingClientRect();
+  if (activeBlower && isInWindStream(pRect)) {
+    // Strawberry speed is (3 * speedMultiplier) px per 16ms frame -> 20% is 0.6 * speedMultiplier
+    const strawberrySpeed = 3 * speedMultiplier;
+    const pushSpeed = strawberrySpeed * 0.20;
+    playerX += pushSpeed;
+    // Keep player inside screen bounds
+    const maxRight = window.innerWidth - (pRect.width + 20);
+    if (playerX > maxRight) playerX = maxRight;
+
+    player.classList.add("blown-effect");
+    spawnPlayerWindStreak(pRect);
+  } else {
+    player.classList.remove("blown-effect");
+    // When blower finishes or player is out of wind, smoothly move back to original position
+    if (!activeBlower && playerX > BASE_PLAYER_X) {
+      playerX -= 2.5;
+      if (playerX < BASE_PLAYER_X) playerX = BASE_PLAYER_X;
+    }
+  }
+
+  // Pac-Man mouth proximity check for nearby fruits, cookies, burgers, and rings
+  if (!boostActive) {
+    const edibles = document.querySelectorAll(".fruit, .food, .ring");
+    let nearFood = false;
+    for (let item of edibles) {
+      const b = item.getBoundingClientRect();
+      const dx = b.left - pRect.right;
+      const dy = Math.abs((b.top + b.height / 2) - (pRect.top + pRect.height / 2));
+      if (dx > -20 && dx < 120 && dy < 75) {
+        nearFood = true;
+        break;
+      }
+    }
+    if (nearFood) {
+      player.classList.add("chomping");
+    } else {
+      player.classList.remove("chomping");
+    }
+  }
+
+  player.style.left = playerX + "px";
+  player.style.top = y + "px";
+
+  requestAnimationFrame(update);
+}
+
+function spawnRings(){
+  setInterval(()=>{
+    if(!running || gameOverTriggered) return;
+
+    let r=document.createElement("div");
+    r.className="ring";
+    r.innerText="💍";
+    r.style.left=window.innerWidth+"px";
+    r.style.top=Math.random()*400+"px";
+    r.style.fontSize="60px";
+
+    game.appendChild(r);
+
+    let move=setInterval(()=>{
+      if (!document.body.contains(r)) {
+        clearInterval(move);
+        return;
+      }
+
+      const rRect = r.getBoundingClientRect();
+      if (isInWindStream(rRect)) {
+        // Blown to the right in the straight line
+        r.style.left = (r.offsetLeft + 11) + "px";
+        if (r.offsetLeft > window.innerWidth + 80) {
+          r.remove();
+          clearInterval(move);
+          return;
+        }
+      } else {
+        let x=r.offsetLeft-(5*speedMultiplier);
+        r.style.left=x+"px";
+      }
+
+      if(hit(r)){
+        r.innerText="🟡"; 
+        addScore(0.0001); 
+        rings++;
+        document.getElementById("rings").innerText=rings;
+        playSound(chowAudio);
+        triggerChompAnim();
+
+        setTimeout(()=>r.remove(),100);
+        clearInterval(move);
+      }
+
+      if(r.offsetLeft < 0 && !boostActive){
+        missed++;
+        showMiss();
+        r.remove();
+        clearInterval(move);
+
+        if(missed>=5) lose();
+      }
+
+    },16);
+
+  },2000);
+}
+
+function showMiss(){
+  let m=document.createElement("div");
+  m.className="miss";
+  m.innerText="MISSED: "+missed;
+  game.appendChild(m);
+
+  setTimeout(()=>m.remove(),800);
+}
+
+function addScore(amount){
+  barProgress += amount;
+
+  while(barProgress >= BAR_GOAL){
+    barProgress -= BAR_GOAL;
+    score += BAR_GOAL;
+    score = Number(score.toFixed(2));
+  }
+
+  document.getElementById("score").innerText = score.toFixed(2);
+  updateBarUI();
+}
+
+/* =====================
+   🪰 FLY ENEMY
+===================== */
+function spawnEnemies() {
+  setInterval(() => {
+    if (!running || gameOverTriggered) return;
+
+    let e = document.createElement("div");
+    e.className = "enemy";
+    e.innerText = "🪰";
+    e.style.left = window.innerWidth + "px";
+    let baseY = 200;
+    e.style.top = baseY + "px";
+    e.style.position = "absolute";
+
+    game.appendChild(e);
+    flyAudio.currentTime = 0;
+    flyAudio.play().catch(e=>{});
+
+    let angle = 0;
+
+    let move = setInterval(() => {
+      const eRect = e.getBoundingClientRect();
+      if (isInWindStream(eRect)) {
+        e.style.left = (e.offsetLeft + 12) + "px";
+        e.style.transform = `rotate(25deg)`;
+        if (e.offsetLeft > window.innerWidth + 80) {
+          e.remove();
+          clearInterval(move);
+          flyAudio.pause();
+        }
+        return;
+      }
+
+      let speed = window.innerWidth / 250; 
+      
+      e.style.left = (e.offsetLeft - speed) + "px";
+      angle += 0.15; 
+      let waveOffset = Math.sin(angle) * -100; 
+      e.style.top = (baseY + waveOffset) + "px";
+
+      let slope = Math.cos(angle) * -1; 
+      let rotation = slope * 45; 
+      let wiggle = Math.sin(Date.now() * 0.05) * 5;
+
+      e.style.transform = `rotate(${rotation + wiggle}deg)`;
+
+      if (hit(e)) {
+        if (!boostActive) {
+          lose();
+        } else {
+          e.remove();
+          clearInterval(move);
+          flyAudio.pause();
+        }
+      }
+
+      if (e.offsetLeft < -50) {
+        e.remove();
+        clearInterval(move);
+        flyAudio.pause();
+      }
+    }, 16);
+
+  }, 9000);
+}
+
+/* =====================
+   👻 GHOST ENEMY
+===================== */
+function spawnGhost() {
+  setInterval(() => {
+    if (!running || gameOverTriggered) return;
+
+    let g = document.createElement("div");
+    g.className = "enemy";
+    g.innerText = "👻";
+    
+    const startX = window.innerWidth;
+    let baseY = Math.random() * 300 + 100;
+    g.style.left = startX + "px";
+    g.style.top = baseY + "px";
+    g.style.position = "absolute";
+
+    game.appendChild(g);
+    ghostAudio.currentTime = 0;
+    ghostAudio.play().catch(e=>{});
+
+    let startTime = Date.now();
+    const duration = 4000; 
+    let angle = 0;
+    let shootingStraight = false;
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = startX;
+    let currentY = baseY;
+
+    let move = setInterval(() => {
+      const gRect = g.getBoundingClientRect();
+      if (isInWindStream(gRect)) {
+        currentX += 12;
+        g.style.left = currentX + "px";
+        if (currentX > window.innerWidth + 80) {
+          g.remove();
+          clearInterval(move);
+          ghostAudio.pause();
+        }
+        return;
+      }
+
+      let elapsed = Date.now() - startTime;
+      let progress = elapsed / duration;
+
+      if (progress >= 1 || currentX < -50) {
+        g.remove();
+        clearInterval(move);
+        ghostAudio.pause();
+        return;
+      }
+
+      if (!shootingStraight && elapsed >= 2000) {
+        shootingStraight = true;
+        let pRect = player.getBoundingClientRect();
+        targetX = -60;
+        targetY = pRect.top;
+      }
+
+      if (!shootingStraight) {
+        currentX -= (window.innerWidth / 200);
+        angle += 0.15;
+        let waveOffset = Math.sin(angle) * 80;
+        currentY = baseY + waveOffset;
+      } else {
+        let dx = -80 - currentX;
+        let dy = targetY - currentY;
+        currentX += dx * 0.1;
+        currentY += dy * 0.1;
+      }
+
+      g.style.left = currentX + "px";
+      g.style.top = currentY + "px";
+
+      if (hit(g)) {
+        barProgress -= (barProgress * 0.30);
+        if(barProgress < 0) barProgress = 0;
+        updateBarUI();
+
+        g.innerText = "💥";
+        setTimeout(() => g.remove(), 200);
+        clearInterval(move);
+        ghostAudio.pause();
+      }
+    }, 16);
+
+  }, 12000);
+}
+
+/* =====================
+   🍓 FRUITS
+===================== */
+function spawnFruits(){
+const fruits=[
+  {emoji:"🫐", points:0.07, interval:3500},
+  {emoji:"🍓", points:0.25, interval:6500},
+  {emoji:"🍌", points:0.50, interval:10000},
+  {emoji:"🍉", points:0.85, interval:15000}
+];
+
+fruits.forEach(f=>{
+  setInterval(()=>{
+    if(!running || gameOverTriggered) return;
+
+    let el=document.createElement("div");
+    el.className="fruit";
+    el.innerText=f.emoji;
+    el.style.left=window.innerWidth+"px";
+    el.style.top=Math.random()*350+"px";
+
+    game.appendChild(el);
+
+    let move=setInterval(()=>{
+      const elRect = el.getBoundingClientRect();
+      if (isInWindStream(elRect)) {
+        el.style.left = (el.offsetLeft + 11) + "px";
+        if (el.offsetLeft > window.innerWidth + 80) {
+          el.remove();
+          clearInterval(move);
+          return;
+        }
+      } else if(boostActive){
+        let px = player.offsetLeft;
+        let py = player.offsetTop;
+        let dx = px - el.offsetLeft;
+        let dy = py - el.offsetTop;
+
+        el.style.left = (el.offsetLeft + dx * 0.1) + "px";
+        el.style.top  = (el.offsetTop + dy * 0.1) + "px";
+      }else{
+        el.style.left=(el.offsetLeft-(3*speedMultiplier))+"px";
+      }
+
+      if(hit(el)){
+        addScore(f.points);
+        playSound(chowAudio);
+        triggerChompAnim();
+        el.remove();
+        clearInterval(move);
+      }
+
+      if(el.offsetLeft < -40){
+        el.remove();
+        clearInterval(move);
+      }
+    },16);
+  },f.interval);
+});
+}
+
+/* =====================
+   🍪 COOKIE & 🍔 BURGER (BODY ENLARGERS)
+===================== */
+function getRandomRightSpawnY() {
+  const zones = [
+    () => Math.random() * (window.innerHeight * 0.25) + 30, // Up
+    () => (window.innerHeight * 0.35) + Math.random() * (window.innerHeight * 0.25), // Middle
+    () => (window.innerHeight * 0.65) + Math.random() * (window.innerHeight * 0.22)  // Down
+  ];
+  const pick = zones[Math.floor(Math.random() * zones.length)];
+  return Math.min(Math.max(pick(), 30), window.innerHeight - 90);
+}
+
+function spawnGrowthFoods() {
+  const growthItems = [
+    { emoji: "🍪", interval: 6000, travelDuration: 3000, growthFactor: 1.03 },
+    { emoji: "🍔", interval: 8000, travelDuration: 3000, growthFactor: 1.05 }
+  ];
+
+  growthItems.forEach(item => {
+    setInterval(() => {
+      if (!running || gameOverTriggered) return;
+
+      const el = document.createElement("div");
+      el.className = "food";
+      el.innerText = item.emoji;
+
+      const startX = window.innerWidth;
+      const endX = -60;
+      const totalDistance = startX - endX;
+      // Speed calculated so it takes 3 seconds (3000ms) from right to disappear on the left
+      const speedPerFrame = totalDistance / (item.travelDuration / 16);
+
+      el.style.left = startX + "px";
+      el.style.top = getRandomRightSpawnY() + "px";
+      game.appendChild(el);
+
+      const move = setInterval(() => {
+        if (!running || gameOverTriggered) {
+          el.remove();
+          clearInterval(move);
+          return;
+        }
+
+        const elRect = el.getBoundingClientRect();
+        if (isInWindStream(elRect)) {
+          el.style.left = (el.offsetLeft + 11) + "px";
+          if (el.offsetLeft > window.innerWidth + 80) {
+            el.remove();
+            clearInterval(move);
+            return;
+          }
+        } else {
+          el.style.left = (el.offsetLeft - speedPerFrame) + "px";
+        }
+
+        if (hit(el)) {
+          // Only enlarge the body of the character by 3% or 5% of current body
+          setPlayerScale(playerScale * item.growthFactor);
+          playSound(chowAudio);
+          playSound(burpAudio);
+          triggerChompAnim();
+          el.remove();
+          clearInterval(move);
+          return;
+        }
+
+        if (el.offsetLeft <= endX) {
+          el.remove();
+          clearInterval(move);
+        }
+      }, 16);
+    }, item.interval);
+  });
+}
+
+/* =====================
+   📦 ZIG-ZAG BOX -> SHATTER -> 🌬️ LEFT-SIDE BLOWER
+===================== */
+function spawnBoxes() {
+  setInterval(() => {
+    if (!running || gameOverTriggered) return;
+
+    const box = document.createElement("div");
+    box.className = "box-item";
+    box.innerText = "📦";
+    box.style.fontSize = "36px";
+
+    const startX = window.innerWidth;
+    const endX = -60;
+    const baseY = getRandomRightSpawnY();
+    const duration = 4000; // Takes 4 seconds from right to left
+    const startTime = Date.now();
+
+    box.style.left = startX + "px";
+    box.style.top = baseY + "px";
+    game.appendChild(box);
+
+    const move = setInterval(() => {
+      if (!running || gameOverTriggered) {
+        box.remove();
+        clearInterval(move);
+        return;
+      }
+
+      const boxRect = box.getBoundingClientRect();
+      if (isInWindStream(boxRect)) {
+        box.style.left = (box.offsetLeft + 12) + "px";
+        if (box.offsetLeft > window.innerWidth + 80) {
+          box.remove();
+          clearInterval(move);
+        }
+        return;
+      }
+
+      const elapsed = Date.now() - startTime;
+      const progress = elapsed / duration;
+
+      if (progress >= 1) {
+        box.remove();
+        clearInterval(move);
+        return;
+      }
+
+      const currentX = startX - progress * (startX - endX);
+      // Sharp zig-zag vertical oscillation
+      const zigZagPeriod = (progress * 6) % 1;
+      const zigZagWave = zigZagPeriod < 0.5 ? (zigZagPeriod * 4 - 1) : (3 - zigZagPeriod * 4);
+      const currentY = Math.min(Math.max(baseY + zigZagWave * 75, 25), window.innerHeight - 90);
+
+      box.style.left = currentX + "px";
+      box.style.top = currentY + "px";
+
+      if (hit(box)) {
+        const hitRect = box.getBoundingClientRect();
+        box.remove();
+        clearInterval(move);
+        playSound(smashAudio);
+        shatterBoxAndSpawnBlower(hitRect.left + hitRect.width / 2, hitRect.top + hitRect.height / 2);
+      }
+    }, 16);
+  }, 11000);
+}
+
+function shatterBoxAndSpawnBlower(cx, cy) {
+  // Shatter into pieces for 1 second
+  const shardCount = 14;
+  const shards = [];
+
+  for (let i = 0; i < shardCount; i++) {
+    const shard = document.createElement("div");
+    shard.className = "box-shard";
+    shard.style.left = cx + "px";
+    shard.style.top = cy + "px";
+    game.appendChild(shard);
+
+    const angle = (Math.PI * 2 * i) / shardCount + (Math.random() * 0.4);
+    const speed = 3 + Math.random() * 6;
+    shards.push({
+      el: shard,
+      x: cx,
+      y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 2,
+      rot: Math.random() * 360,
+      vrot: (Math.random() - 0.5) * 20
+    });
+  }
+
+  let frame = 0;
+  const totalFrames = Math.floor(1000 / 16); // 1 second shatter duration
+
+  const shatterInterval = setInterval(() => {
+    frame++;
+    for (let s of shards) {
+      s.x += s.vx;
+      s.y += s.vy;
+      s.vy += 0.25; // gravity on broken cardboard shards
+      s.rot += s.vrot;
+      s.el.style.left = s.x + "px";
+      s.el.style.top = s.y + "px";
+      s.el.style.transform = `rotate(${s.rot}deg)`;
+      s.el.style.opacity = String(Math.max(0, 1 - frame / totalFrames));
+    }
+
+    if (frame >= totalFrames) {
+      clearInterval(shatterInterval);
+      shards.forEach(s => s.el.remove());
+      // Replace pieces with the blower on the left side blowing straight to the right
+      spawnLeftBlower();
+    }
+  }, 16);
+}
+
+function spawnLeftBlower() {
+  if (!running || gameOverTriggered) return;
+
+  // Randomly start from top, center, or bottom on the left side
+  const positions = [
+    70,                               // Top
+    window.innerHeight * 0.45,        // Center
+    window.innerHeight - 130          // Bottom
+  ];
+  let currentY = positions[Math.floor(Math.random() * positions.length)];
+  let direction = currentY > window.innerHeight * 0.5 ? -1 : 1; // Move up or down first
+
+  const blowerEl = document.createElement("div");
+  blowerEl.className = "blower-unit";
+  blowerEl.innerText = "🌬️";
+  const blowerX = 16;
+  blowerEl.style.left = blowerX + "px";
+  blowerEl.style.top = currentY + "px";
+  game.appendChild(blowerEl);
+
+  // Create SVG realistic wiggling wind stream container
+  const windContainer = document.createElement("div");
+  windContainer.className = "wind-stream-container";
+  windContainer.style.left = (blowerX + 46) + "px";
+  windContainer.style.top = (currentY - 5) + "px";
+  windContainer.style.width = (window.innerWidth - (blowerX + 46)) + "px";
+
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("width", "100%");
+  svg.setAttribute("height", "54");
+  svg.style.overflow = "visible";
+
+  const windPaths = [];
+  for (let i = 0; i < 4; i++) {
+    const path = document.createElementNS(svgNS, "path");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", i % 2 === 0 ? "rgba(220, 245, 255, 0.85)" : "rgba(160, 225, 255, 0.65)");
+    path.setAttribute("stroke-width", i === 0 ? "3.5" : "2.2");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-dasharray", `${30 + i * 15} ${18 + i * 10}`);
+    svg.appendChild(path);
+    windPaths.push(path);
+  }
+
+  windContainer.appendChild(svg);
+  game.appendChild(windContainer);
+
+  const minY = 55;
+  const maxY = window.innerHeight - 110;
+  const verticalSpan = maxY - minY;
+  // Takes 3 seconds (3000ms) from up to down or down to up
+  const verticalSpeedPerFrame = verticalSpan / (3000 / 16);
+
+  const blowDuration = 6000; // Blows for 6 seconds
+  const startTime = Date.now();
+  let wavePhase = 0;
+
+  const blowInterval = setInterval(() => {
+    if (!running || gameOverTriggered) {
+      blowerEl.remove();
+      windContainer.remove();
+      activeBlower = null;
+      clearInterval(blowInterval);
+      return;
+    }
+
+    const elapsed = Date.now() - startTime;
+
+    // Move up and down taking 3 seconds per sweep
+    currentY += direction * verticalSpeedPerFrame;
+    if (currentY >= maxY) {
+      currentY = maxY;
+      direction = -1;
+    } else if (currentY <= minY) {
+      currentY = minY;
+      direction = 1;
+    }
+
+    // Realistic wiggle on the blower itself
+    const wiggleAngle = Math.sin(Date.now() * 0.035) * 8;
+    const wiggleOffsetX = Math.sin(Date.now() * 0.05) * 3;
+    blowerEl.style.left = (blowerX + wiggleOffsetX) + "px";
+    blowerEl.style.top = currentY + "px";
+    blowerEl.style.transform = `rotate(${wiggleAngle}deg)`;
+
+    // Wind slowly reaches the end of the screen over the first 1.2s, then stays at full width
+    const reachProgress = Math.min(elapsed / 1200, 1);
+    const maxWindWidth = window.innerWidth - (blowerX + 46);
+    const currentWindWidth = maxWindWidth * reachProgress;
+
+    windContainer.style.left = (blowerX + 46) + "px";
+    windContainer.style.top = (currentY - 4) + "px";
+    windContainer.style.width = currentWindWidth + "px";
+
+    // Draw wiggling straight wind lines from mouth to reach
+    wavePhase += 0.35;
+    windPaths.forEach((path, idx) => {
+      const baseLineY = 14 + idx * 9;
+      let d = `M 0 ${baseLineY}`;
+      const step = 28;
+      for (let wx = step; wx <= currentWindWidth; wx += step) {
+        const wy = baseLineY + Math.sin((wx * 0.04) - wavePhase + idx) * 6;
+        d += ` L ${wx} ${wy.toFixed(1)}`;
+      }
+      path.setAttribute("d", d);
+      path.setAttribute("stroke-dashoffset", String(-wavePhase * 18));
+    });
+
+    // Update global straight-line wind zone
+    activeBlower = {
+      y: currentY + 22,
+      startX: blowerX + 40,
+      reachX: blowerX + 46 + currentWindWidth
+    };
+
+    // After 6 seconds of blowing, stop wind and disappear at the left of the screen
+    if (elapsed >= blowDuration) {
+      clearInterval(blowInterval);
+      activeBlower = null;
+      windContainer.remove();
+
+      let exitX = blowerX;
+      const exitInterval = setInterval(() => {
+        exitX -= 5;
+        blowerEl.style.left = exitX + "px";
+        if (exitX < -80) {
+          blowerEl.remove();
+          clearInterval(exitInterval);
+        }
+      }, 16);
+    }
+  }, 16);
+}
+  
+function spawnBoost(){
+  setInterval(()=>{
+    if(!running || gameOverTriggered) return;
+    if(boostActive || boostOnScreen || boostCooldown) return;
+
+    let rand = Math.random();
+    let type = rand < 0.6 ? "red" : (rand < 0.9 ? "blue" : "gold");  
+
+    let config = {
+      red:  {emoji:"🧲", duration:7000},
+      blue: {emoji:"🌩", duration:14000},
+      gold: {emoji:"⚡", duration:25000}
+    };
+
+    let b=document.createElement("div");
+    b.innerText=config[type].emoji;
+    b.className="fruit";
+    b.style.left=window.innerWidth+"px";
+    b.style.top=Math.random()*300+"px";
+
+    game.appendChild(b);
+    boostOnScreen = true;
+
+    let move=setInterval(()=>{
+      const bRect = b.getBoundingClientRect();
+      if (isInWindStream(bRect)) {
+        b.style.left = (b.offsetLeft + 11) + "px";
+        if (b.offsetLeft > window.innerWidth + 80) {
+          b.remove();
+          boostOnScreen = false;
+          clearInterval(move);
+          return;
+        }
+      } else {
+        b.style.left=(b.offsetLeft-4)+"px";
+      }
+
+      if(hit(b)){
+        activateBoost(config[type].duration);
+        b.remove();
+        boostOnScreen = false;
+        clearInterval(move);
+      }
+
+      if(b.offsetLeft<0){
+        b.remove();
+        boostOnScreen = false;
+        clearInterval(move);
+      }
+    },16);
+  },18000);
+}
+
+function activateBoost(duration){
+  if(boostActive) return;
+
+  boostActive = true;
+  boostCooldown = true;
+  boostDuration = duration;
+  missed = 0;
+  player.classList.remove("chomping");
+  player.innerHTML = `<span style="font-size:42px;">🦅</span>`;
+  speedMultiplier = 2;
+
+  setTimeout(()=>{
+    boostActive = false;
+    player.innerHTML = renderPacManHTML();
+    speedMultiplier = 1;
+    setTimeout(()=>{ boostCooldown = false; },20000);
+  },boostDuration);
+}
+
+function spawnRockets() {
+  setInterval(() => {
+    if (!running || gameOverTriggered) return;
+
+    let r = document.createElement("div");
+    r.className = "enemy";
+    r.innerText = "🚀";
+    
+    const startX = window.innerWidth;
+    const bottomY = window.innerHeight - 150; 
+    const peakHeight = 400; 
+    
+    r.style.left = startX + "px";
+    r.style.top = bottomY + "px";
+    r.style.position = "absolute"; 
+    game.appendChild(r);
+    rocketAudio.currentTime = 0;
+    rocketAudio.play().catch(e=>{});
+
+    let startTime = Date.now();
+    const duration = 3700; 
+    let blownAway = false;
+
+    let move = setInterval(() => {
+      const rRect = r.getBoundingClientRect();
+      if (isInWindStream(rRect) || blownAway) {
+        blownAway = true;
+        r.style.left = (r.offsetLeft + 13) + "px";
+        r.style.transform = `scaleX(1) rotate(0deg)`;
+        if (r.offsetLeft > window.innerWidth + 80) {
+          r.remove();
+          clearInterval(move);
+          rocketAudio.pause();
+        }
+        return;
+      }
+
+      let elapsed = Date.now() - startTime;
+      let progress = elapsed / duration; 
+
+      if (progress >= 1) {
+        r.remove();
+        clearInterval(move);
+        rocketAudio.pause();
+        return;
+      }
+
+      let currentX = startX - (progress * (startX + 100));
+      r.style.left = currentX + "px";
+
+      let curve = 4 * progress * (1 - progress); 
+      let currentY = bottomY - (curve * peakHeight);
+      r.style.top = currentY + "px";
+
+      let tilt = (progress < 0.5) ? -45 : 45; 
+      let wiggle = Math.sin(Date.now() * 0.02) * 10; 
+
+      r.style.transform = `scaleX(-1) rotate(${tilt + wiggle}deg)`;
+
+      if (hit(r)) {
+        r.innerText = "💥";
+        setTimeout(() => r.remove(), 200);
+        clearInterval(move);
+        rocketAudio.pause();
+        if (!boostActive) lose();
+      }
+    }, 16);
+  }, 7000);
+}
+
+function spawnGlove() {
+  const launchInterval = 10000;
+
+  function triggerGloveCycle() {
+    if (!running || gameOverTriggered) {
+      if (!gameOverTriggered) setTimeout(triggerGloveCycle, 1000);
+      return;
+    }
+
+    let laser = document.createElement("div");
+    laser.style.position = "absolute";
+    laser.style.height = "2px";
+    laser.style.backgroundColor = "red";
+    laser.style.boxShadow = "0 0 8px red";
+    laser.style.zIndex = "40";
+    game.appendChild(laser);
+
+    let targetX = 0, targetY = 0;
+    let laserStartTime = Date.now();
+    const laserDuration = 3000; 
+
+    let trackingInterval = setInterval(() => {
+      if (!running || gameOverTriggered) {
+        laser.remove();
+        clearInterval(trackingInterval);
+        return;
+      }
+
+      let elapsed = Date.now() - laserStartTime;
+      if (elapsed < laserDuration) {
+        let pRect = player.getBoundingClientRect();
+        targetX = pRect.left + pRect.width / 2;
+        targetY = pRect.top + pRect.height / 2;
+
+        let startX = window.innerWidth;
+        let startY = targetY;
+        let dx = targetX - startX;
+        let dy = targetY - startY;
+        let distance = Math.sqrt(dx * dx + dy * dy);
+        let angle = Math.atan2(dy, dx) * (180 / Math.PI);
+
+        laser.style.width = distance + "px";
+        laser.style.left = startX + "px";
+        laser.style.top = startY + "px";
+        laser.style.transformOrigin = "0 0";
+        laser.style.transform = `rotate(${angle}deg)`;
+      } else {
+        laser.remove();
+        clearInterval(trackingInterval);
+        launchGlovePunch(targetX, targetY);
+      }
+    }, 16);
+  }
+
+  setTimeout(triggerGloveCycle, launchInterval);
+}
+
+function launchGlovePunch(finalTargetX, finalTargetY) {
+  if (!running || gameOverTriggered) return;
+
+  let g = document.createElement("div");
+  g.className = "enemy";
+  g.innerText = "🥊";
+  g.style.position = "absolute";
+  g.style.fontSize = "30px"; 
+
+  const startX = window.innerWidth;
+  const startY = finalTargetY;
+  g.style.left = startX + "px";
+  g.style.top = startY + "px";
+  game.appendChild(g);
+
+  gloveAudio.currentTime = 0;
+  gloveAudio.play().catch(e=>{});
+
+  let startTime = Date.now();
+  const duration = 3700; 
+  let blownAway = false;
+
+  let punchInterval = setInterval(() => {
+    if (!running || gameOverTriggered) {
+      g.remove();
+      clearInterval(punchInterval);
+      gloveAudio.pause();
+      return;
+    }
+
+    const gRect = g.getBoundingClientRect();
+    if (isInWindStream(gRect) || blownAway) {
+      blownAway = true;
+      g.style.left = (g.offsetLeft + 14) + "px";
+      if (g.offsetLeft > window.innerWidth + 80) {
+        g.remove();
+        clearInterval(punchInterval);
+        gloveAudio.pause();
+        setTimeout(spawnGloveNextCycle, 10000);
+      }
+      return;
+    }
+
+    let elapsed = Date.now() - startTime;
+    let progress = elapsed / duration;
+
+    if (progress >= 1 || g.offsetLeft < -100 || g.offsetTop < -100 || g.offsetTop > window.innerHeight + 100) {
+      g.remove();
+      clearInterval(punchInterval);
+      gloveAudio.pause();
+      setTimeout(spawnGloveNextCycle, 10000);
+      return;
+    }
+
+    let currentX = startX + (finalTargetX - startX) * progress;
+    let currentY = startY + (finalTargetY - startY) * progress;
+
+    g.style.left = currentX + "px";
+    g.style.top = currentY + "px";
+
+    let dx = finalTargetX - startX;
+    let dy = finalTargetY - startY;
+    let angle = Math.atan2(dy, dx) * (180 / Math.PI) + 90; 
+    let scaleMultiplier = Math.min(1 + Math.floor(progress * 4) * 0.35, 2); 
+
+    g.style.transform = `rotate(${angle}deg) scale(${scaleMultiplier})`;
+
+    if (hit(g)) {
+      g.innerText = "💥";
+      setTimeout(() => g.remove(), 200);
+      clearInterval(punchInterval);
+      gloveAudio.pause();
+      if (!boostActive) lose();
+      else setTimeout(spawnGloveNextCycle, 10000);
+    }
+  }, 16);
+}
+
+function spawnGloveNextCycle() {
+  if (!running || gameOverTriggered) return;
+  
+  let laser = document.createElement("div");
+  laser.style.position = "absolute";
+  laser.style.height = "2px";
+  laser.style.backgroundColor = "red";
+  laser.style.boxShadow = "0 0 8px red";
+  laser.style.zIndex = "40";
+  game.appendChild(laser);
+
+  let targetX = 0, targetY = 0;
+  let laserStartTime = Date.now();
+  const laserDuration = 3000;
+
+  let trackingInterval = setInterval(() => {
+    if (!running || gameOverTriggered) {
+      laser.remove();
+      clearInterval(trackingInterval);
+      return;
+    }
+
+    let elapsed = Date.now() - laserStartTime;
+    if (elapsed < laserDuration) {
+      let pRect = player.getBoundingClientRect();
+      targetX = pRect.left + pRect.width / 2;
+      targetY = pRect.top + pRect.height / 2;
+
+      let startX = window.innerWidth;
+      let startY = targetY;
+      let dx = targetX - startX;
+      let dy = targetY - startY;
+      let distance = Math.sqrt(dx * dx + dy * dy);
+      let angle = Math.atan2(dy, dx) * (180 / Math.PI);
+
+      laser.style.width = distance + "px";
+      laser.style.left = startX + "px";
+      laser.style.top = startY + "px";
+      laser.style.transformOrigin = "0 0";
+      laser.style.transform = `rotate(${angle}deg)`;
+    } else {
+      laser.remove();
+      clearInterval(trackingInterval);
+      launchGlovePunch(targetX, targetY);
+    }
+  }, 16);
+}
+
+function hit(el){
+  let a=player.getBoundingClientRect();
+  let b=el.getBoundingClientRect();
+  return !(a.right<b.left||a.left>b.right||a.bottom<b.top||a.top>b.bottom);
+}
+
+function lose(){
+  if(!running || gameOverTriggered || invulnerable) return;
+  running = false;
+
+  if(gameLives > 0){
+    popup.style.display = "block";
+    popup.innerHTML = `
+      <h2>💔 Continue?</h2>
+      <button onclick="cont()">YES (-1)</button>
+      <button onclick="exitGame()">EXIT</button>
+    `;
+  } else {
+    endGame();
+  }
+}
+
+window.cont = () => {
+  if(gameOverTriggered) return;
+  gameLives--;
+  missed = 0; 
+  document.getElementById("lives").innerText = gameLives;
+  popup.style.display = "none";
+  y = 200;
+  playerX = BASE_PLAYER_X;
+  velocity = 0;
+  player.style.left = playerX + "px";
+  player.style.top = y + "px";
+  invulnerable = true;
+  running = true;
+  update();
+
+  setTimeout(() => {
+    invulnerable = false;
+  }, 1200);
+};
+
+window.exitGame = () => {
+  endGame();
+};
+
+async function endGame(){
+  if(gameOverTriggered) return;
+  gameOverTriggered = true;
+  running = false;
+
+  // 🔥 Show popup instantly first
+  popup.style.display = "block";
+  popup.innerHTML = `
+    <h2>FINAL SCORE</h2>
+    <h1>${score.toFixed(2)}</h1>
+    <button onclick="goMenu()">OK</button>
+  `;
+
+  await saveScore(score); 
+}
+
+window.goMenu = () => {
+  location.href = "slide.html";
+};
+
+onAuthStateChanged(auth, (u)=>{
+  if(!u){
+    location.href="index.html";
+    return;
+  }
+
+  user = u;
+  let selected = parseInt(localStorage.getItem("selectedLives")) || 0;
+  localStorage.removeItem("selectedLives");
+
+  if(selected <= 0){
+    location.href = "muustandigamin.html";
+    return;
+  }
+
+  gameLives = selected - 1;
+  document.getElementById("lives").innerText = gameLives;
+  startGame();
+});
+</script>
+
+</body>
+</html>
